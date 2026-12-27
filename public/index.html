@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Commerce Store</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --brand:#2563eb; --brand2:#7c3aed; --ok:#059669; --bad:#dc2626; --bg:#f8fafc; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:linear-gradient(120deg,var(--brand),var(--brand2)); color:#fff; padding:28px 20px 20px; }
+  header h1 { margin:0; font-size:30px; letter-spacing:-.02em; }
+  header p { margin:6px 0 0; opacity:.88; }
+  nav { display:flex; gap:8px; flex-wrap:wrap; padding:14px 20px 0; }
+  nav button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:8px 16px; cursor:pointer; font-size:14px; }
+  nav button.active { background:var(--ink); color:#fff; border-color:var(--ink); }
+  main { max-width:1100px; margin:0 auto; padding:20px; }
+  .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+  input, select, textarea { padding:10px 12px; border:1px solid var(--line); border-radius:10px; font-size:14px; background:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:18px; display:flex; flex-direction:column; gap:8px; box-shadow:0 1px 3px rgba(15,23,42,.05); }
+  .tile { height:90px; border-radius:12px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:34px; font-weight:800; }
+  .card h3 { margin:0; font-size:16px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .price { font-size:20px; font-weight:800; }
+  .was { color:var(--muted); text-decoration:line-through; font-size:14px; margin-left:6px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .btn { background:var(--brand); color:#fff; border:0; border-radius:999px; padding:10px 18px; cursor:pointer; font-weight:600; }
+  .btn:disabled { background:#cbd5e1; cursor:not-allowed; }
+  .btn.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .btn.small { padding:6px 12px; font-size:13px; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:18px; padding:20px; margin-bottom:16px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td, th { padding:9px 6px; border-bottom:1px solid var(--line); text-align:left; }
+  .totals td:last-child, .totals th:last-child { text-align:right; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; background:#e0e7ff; color:#3730a3; font-size:12px; font-weight:700; text-transform:capitalize; }
+  .timeline { display:flex; gap:0; margin:14px 0; flex-wrap:wrap; }
+  .step { flex:1; min-width:90px; text-align:center; padding:10px 4px; border-top:4px solid var(--line); color:var(--muted); font-size:13px; text-transform:capitalize; }
+  .step.done { border-color:var(--ok); color:var(--ink); font-weight:700; }
+  .msg { padding:12px 16px; border-radius:12px; margin-bottom:14px; display:none; }
+  .msg.ok { background:#ecfdf5; color:#065f46; display:block; }
+  .msg.err { background:#fef2f2; color:#991b1b; display:block; }
+  form.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  form.grid2 .wide { grid-column:1 / -1; }
+  label { font-size:13px; color:var(--muted); display:flex; flex-direction:column; gap:5px; }
+  @media (max-width:640px) { form.grid2 { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>E-Commerce Store</h1>
+  <p>Catalog, cart, checkout, order tracking and admin. Demo seed data, no real payments.</p>
+</header>
+<nav id="tabs">
+  <button data-view="catalog" class="active">Catalog</button>
+  <button data-view="cart">Cart <span id="cartCount"></span></button>
+  <button data-view="orders">Track order</button>
+  <button data-view="admin">Admin</button>
+</nav>
+<main>
+  <div id="msg" class="msg"></div>
+
+  <section id="view-catalog">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search products..." style="flex:2;min-width:180px">
+      <select id="category"><option value="">All categories</option></select>
+      <select id="sort">
+        <option value="newest">Newest</option>
+        <option value="price_asc">Price: low to high</option>
+        <option value="price_desc">Price: high to low</option>
+        <option value="name_asc">Name A to Z</option>
+      </select>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="inStock"> In stock only</label>
+    </div>
+    <div id="products" class="grid"></div>
+  </section>
+
+  <section id="view-cart" hidden>
+    <div class="panel" id="cartPanel"></div>
+    <div class="panel">
+      <h2 style="margin-top:0">Checkout</h2>
+      <form class="grid2" id="checkoutForm">
+        <label>Full name<input name="name" required value="Demo Customer"></label>
+        <label>Email<input name="email" type="email" required value="demo@example.com"></label>
+        <label class="wide">Address<input name="addressLine" required value="1 Demo Street"></label>
+        <label>City<input name="city" required value="Glassboro"></label>
+        <label>Postal code<input name="postalCode" required value="08028"></label>
+        <label>Card last 4 (demo only)<input name="cardLast4" pattern="[0-9]{4}" value="4242"></label>
+        <div class="wide"><button class="btn" type="submit">Place order</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="view-orders" hidden>
+    <div class="panel">
+      <h2 style="margin-top:0">Track your order</h2>
+      <form class="grid2" id="trackForm">
+        <label>Order id<input name="orderId" required placeholder="ord_..."></label>
+        <label>Email used at checkout<input name="email" type="email" required value="demo@example.com"></label>
+        <div class="wide"><button class="btn" type="submit">Track</button>
+        <button class="btn ghost" type="button" id="myOrdersBtn">Show all my orders</button></div>
+      </form>
+      <div id="orderResult"></div>
+    </div>
+  </section>
+
+  <section id="view-admin" hidden>
+    <div class="panel">
+      <h2 style="margin-top:0">Admin</h2>
+      <div class="toolbar">
+        <input id="adminToken" value="demo-admin" aria-label="Admin token" style="min-width:200px">
+        <button class="btn small" id="summaryBtn">Sales summary</button>
+        <button class="btn small ghost" id="adminOrdersBtn">List orders</button>
+        <button class="btn small ghost" id="adminProductsBtn">List products</button>
+      </div>
+      <div id="adminResult"></div>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">Add product</h3>
+      <form class="grid2" id="addProductForm">
+        <label>SKU<input name="sku" required placeholder="DEMO-NEW-001"></label>
+        <label>Name<input name="name" required placeholder="Demo New Product"></label>
+        <label>Category<input name="category" required placeholder="Tech"></label>
+        <label>Price in cents<input name="priceCents" type="number" min="0" required value="1999"></label>
+        <label>Stock<input name="stock" type="number" min="0" value="10"></label>
+        <label>Description<input name="description" placeholder="Demo product."></label>
+        <div class="wide"><button class="btn" type="submit">Create product</button></div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const money = (c) => "$" + (c / 100).toFixed(2);
+let cartId = localStorage.getItem("cartId");
+
+function showMsg(text, ok) {
+  const el = $("#msg");
+  el.textContent = text;
+  el.className = "msg " + (ok ? "ok" : "err");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+async function api(path, options = {}) {
+  const res = await fetch(path, { headers: { "content-type": "application/json", ...(options.headers || {}) }, ...options });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ? data.error.message : "Request failed (" + res.status + ")");
+  return data;
+}
+async function ensureCart() {
+  if (cartId) {
+    try { const c = await api("/api/carts/" + cartId); if (c.status === "open") return c; } catch (e) { /* recreate below */ }
+  }
+  const cart = await api("/api/carts", { method: "POST", body: "{}" });
+  cartId = cart.id;
+  localStorage.setItem("cartId", cartId);
+  return cart;
+}
+function switchView(name) {
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+  ["catalog", "cart", "orders", "admin"].forEach((v) => { $("#view-" + v).hidden = v !== name; });
+  if (name === "cart") renderCart();
+}
+document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
+
+async function loadCatalog() {
+  const params = new URLSearchParams();
+  if ($("#search").value) params.set("q", $("#search").value);
+  if ($("#category").value) params.set("category", $("#category").value);
+  params.set("sort", $("#sort").value);
+  if ($("#inStock").checked) params.set("inStock", "true");
+  const page = await api("/api/products?" + params.toString());
+  const select = $("#category");
+  if (select.options.length === 1) {
+    page.categories.forEach((c) => {
+      const opt = document.createElement("option");
+      opt.value = c.category; opt.textContent = c.category + " (" + c.count + ")";
+      select.appendChild(opt);
+    });
+  }
+  $("#products").innerHTML = page.items.map((p) =>
+    '<article class="card">' +
+      '<div class="tile" style="background:linear-gradient(135deg,' + p.accent + ',#0f172a)">' + p.name.replace(/^Demo /, "").charAt(0) + "</div>" +
+      "<h3>" + p.name + "</h3>" +
+      '<div class="muted">' + p.category + " &middot; " + p.sku + " &middot; rating " + p.rating + "</div>" +
+      '<div class="muted">' + p.description + "</div>" +
+      '<div class="row"><span class="price">' + money(p.priceCents) +
+        (p.compareAtCents ? '<span class="was">' + money(p.compareAtCents) + "</span>" : "") + "</span>" +
+        '<span class="muted">' + (p.stock > 0 ? p.stock + " in stock" : "Out of stock") + "</span></div>" +
+      '<button class="btn" data-add="' + p.id + '"' + (p.stock === 0 ? " disabled" : "") + ">Add to cart</button>" +
+    "</article>").join("") || '<p class="muted">No products match your filters.</p>';
+  document.querySelectorAll("[data-add]").forEach((btn) => btn.addEventListener("click", async () => {
+    try {
+      const cart = await ensureCart();
+      const updated = await api("/api/carts/" + cart.id + "/items", { method: "POST", body: JSON.stringify({ productId: btn.dataset.add, quantity: 1 }) });
+      $("#cartCount").textContent = "(" + updated.totals.itemCount + ")";
+      showMsg("Added to cart. Cart total " + money(updated.totals.totalCents) + ".", true);
+    } catch (e) { showMsg(e.message, false); }
+  }));
+}
+["search", "category", "sort", "inStock"].forEach((id) =>
+  $("#" + id).addEventListener("input", () => loadCatalog().catch((e) => showMsg(e.message, false))));
+
+async function renderCart() {
+  const cart = await ensureCart();
+  $("#cartCount").textContent = cart.totals.itemCount ? "(" + cart.totals.itemCount + ")" : "";
+  const t = cart.totals;
+  $("#cartPanel").innerHTML =
+    "<h2 style='margin-top:0'>Your cart</h2>" +
+    (cart.items.length === 0 ? '<p class="muted">Your cart is empty. Add something from the catalog.</p>' :
+      "<table><tr><th>Product</th><th>Qty</th><th>Line total</th><th></th></tr>" +
+      cart.items.map((i) =>
+        "<tr><td>" + i.name + '<div class="muted">' + money(i.unitPriceCents) + " each</div></td>" +
+        '<td><button class="btn small ghost" data-dec="' + i.productId + '">-</button> ' + i.quantity +
+        ' <button class="btn small ghost" data-inc="' + i.productId + '">+</button></td>' +
+        "<td>" + money(i.lineTotalCents) + "</td>" +
+        '<td><button class="btn small ghost" data-remove="' + i.productId + '">Remove</button></td></tr>').join("") +
+      "</table>") +
+    '<div class="toolbar" style="margin-top:14px"><input id="discountCode" placeholder="Discount code (try WELCOME10)" value="' + (cart.discountCode || "") + '">' +
+    '<button class="btn small" id="applyDiscount">Apply code</button></div>' +
+    '<table class="totals">' +
+    "<tr><td>Subtotal</td><td>" + money(t.subtotalCents) + "</td></tr>" +
+    "<tr><td>Discount</td><td>-" + money(t.discountCents) + "</td></tr>" +
+    "<tr><td>Tax (8%)</td><td>" + money(t.taxCents) + "</td></tr>" +
+    "<tr><td>Shipping" + (t.amountToFreeShippingCents > 0 ? ' <span class="muted">(add ' + money(t.amountToFreeShippingCents) + " for free shipping)</span>" : "") + "</td><td>" + money(t.shippingCents) + "</td></tr>" +
+    "<tr><th>Total</th><th>" + money(t.totalCents) + "</th></tr></table>";
+  const wire = (selector, fn) => document.querySelectorAll(selector).forEach((b) => b.addEventListener("click", () => fn(b).catch((e) => showMsg(e.message, false))));
+  wire("[data-inc]", async (b) => { const item = cart.items.find((i) => i.productId === b.dataset.inc); await api("/api/carts/" + cart.id + "/items/" + b.dataset.inc, { method: "PATCH", body: JSON.stringify({ quantity: item.quantity + 1 }) }); renderCart(); });
+  wire("[data-dec]", async (b) => { const item = cart.items.find((i) => i.productId === b.dataset.dec); await api("/api/carts/" + cart.id + "/items/" + b.dataset.dec, { method: "PATCH", body: JSON.stringify({ quantity: item.quantity - 1 }) }); renderCart(); });
+  wire("[data-remove]", async (b) => { await api("/api/carts/" + cart.id + "/items/" + b.dataset.remove, { method: "DELETE" }); renderCart(); });
+  $("#applyDiscount").addEventListener("click", async () => {
+    try { await api("/api/carts/" + cart.id + "/discount", { method: "POST", body: JSON.stringify({ code: $("#discountCode").value }) }); renderCart(); }
+    catch (e) { showMsg(e.message, false); }
+  });
+}
+
+$("#checkoutForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const f = new FormData(ev.target);
+  try {
+    const cart = await ensureCart();
+    const order = await api("/api/carts/" + cart.id + "/checkout", {
+      method: "POST",
+      body: JSON.stringify({
+        customer: { name: f.get("name"), email: f.get("email"), addressLine: f.get("addressLine"), city: f.get("city"), postalCode: f.get("postalCode") },
+        paymentMethod: "card", cardLast4: f.get("cardLast4") || undefined,
+        idempotencyKey: "web-" + cart.id,
+      }),
+    });
+    localStorage.removeItem("cartId"); cartId = null;
+    showMsg("Order " + order.id + " placed. Total " + money(order.totals.totalCents) + ". Track it in the Track order tab.", true);
+    document.querySelector('#trackForm [name="orderId"]').value = order.id;
+    switchView("orders");
+    renderOrder(order);
+  } catch (e) { showMsg(e.message, false); }
+});
+
+function renderOrder(order) {
+  const steps = ["placed", "paid", "shipped", "delivered"];
+  const reached = steps.indexOf(order.status);
+  $("#orderResult").innerHTML =
+    '<h3>Order ' + order.id + ' <span class="badge">' + order.status + "</span></h3>" +
+    (order.status === "cancelled" ? '<p class="muted">This order was cancelled and its items were restocked.</p>' :
+      '<div class="timeline">' + steps.map((s, i) => '<div class="step' + (i <= reached ? " done" : "") + '">' + s + "</div>").join("") + "</div>") +
+    "<table><tr><th>Product</th><th>Qty</th><th>Line total</th></tr>" +
+    order.items.map((i) => "<tr><td>" + i.name + "</td><td>" + i.quantity + "</td><td>" + money(i.lineTotalCents) + "</td></tr>").join("") +
+    '<tr><th>Total</th><th>' + order.totals.itemCount + "</th><th>" + money(order.totals.totalCents) + "</th></tr></table>" +
+    '<p class="muted">History: ' + order.events.map((e) => e.status + " (" + new Date(e.createdAt).toLocaleString() + ")").join(" &rarr; ") + "</p>";
+}
+$("#trackForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const f = new FormData(ev.target);
+  try { renderOrder(await api("/api/orders/" + encodeURIComponent(f.get("orderId")) + "?email=" + encodeURIComponent(f.get("email")))); }
+  catch (e) { showMsg(e.message, false); }
+});
+$("#myOrdersBtn").addEventListener("click", async () => {
+  const email = document.querySelector('#trackForm [name="email"]').value;
+  try {
+    const data = await api("/api/orders?email=" + encodeURIComponent(email));
+    $("#orderResult").innerHTML = data.orders.length
+      ? "<table><tr><th>Order</th><th>Status</th><th>Total</th><th>Placed</th></tr>" +
+        data.orders.map((o) => "<tr><td>" + o.id + '</td><td><span class="badge">' + o.status + "</span></td><td>" + money(o.totals.totalCents) + "</td><td>" + new Date(o.createdAt).toLocaleString() + "</td></tr>").join("") + "</table>"
+      : '<p class="muted">No orders for that email yet.</p>';
+  } catch (e) { showMsg(e.message, false); }
+});
+
+const adminHeaders = () => ({ "x-admin-token": $("#adminToken").value });
+$("#summaryBtn").addEventListener("click", async () => {
+  try {
+    const s = await api("/api/admin/summary", { headers: adminHeaders() });
+    $("#adminResult").innerHTML =
+      "<table class='totals'>" +
+      "<tr><td>Orders</td><td>" + s.orderCount + " (" + s.cancelledCount + " cancelled)</td></tr>" +
+      "<tr><td>Revenue</td><td>" + money(s.revenueCents) + "</td></tr>" +
+      "<tr><td>Average order</td><td>" + money(s.averageOrderCents) + "</td></tr>" +
+      "<tr><td>Units sold</td><td>" + s.unitsSold + "</td></tr>" +
+      "<tr><td>Active products</td><td>" + s.productCount + "</td></tr>" +
+      "<tr><td>Low stock</td><td>" + (s.lowStock.map((p) => p.name + " (" + p.stock + ")").join(", ") || "none") + "</td></tr>" +
+      "<tr><td>Top products</td><td>" + (s.topProducts.map((p) => p.name + " x" + p.units).join(", ") || "none yet") + "</td></tr></table>";
+  } catch (e) { showMsg(e.message, false); }
+});
+$("#adminOrdersBtn").addEventListener("click", async () => {
+  try {
+    const data = await api("/api/admin/orders", { headers: adminHeaders() });
+    $("#adminResult").innerHTML = data.orders.length
+      ? "<table><tr><th>Order</th><th>Customer</th><th>Status</th><th>Total</th><th>Advance</th></tr>" +
+        data.orders.map((o) => "<tr><td>" + o.id + "</td><td>" + o.customer.email + '</td><td><span class="badge">' + o.status + "</span></td><td>" + money(o.totals.totalCents) + "</td>" +
+          '<td>' + ["paid", "shipped", "delivered", "cancelled"].map((s) => '<button class="btn small ghost" data-advance="' + o.id + ":" + s + '">' + s + "</button>").join(" ") + "</td></tr>").join("") + "</table>"
+      : '<p class="muted">No orders yet.</p>';
+    document.querySelectorAll("[data-advance]").forEach((b) => b.addEventListener("click", async () => {
+      const [id, status] = b.dataset.advance.split(":");
+      try {
+        await api("/api/admin/orders/" + id + "/status", { method: "PATCH", headers: adminHeaders(), body: JSON.stringify({ status }) });
+        showMsg("Order " + id + " moved to " + status + ".", true);
+        $("#adminOrdersBtn").click();
+      } catch (e) { showMsg(e.message, false); }
+    }));
+  } catch (e) { showMsg(e.message, false); }
+});
+$("#adminProductsBtn").addEventListener("click", async () => {
+  try {
+    const page = await api("/api/admin/products", { headers: adminHeaders() });
+    $("#adminResult").innerHTML = "<table><tr><th>SKU</th><th>Name</th><th>Price</th><th>Stock</th><th>Restock</th></tr>" +
+      page.items.map((p) => "<tr><td>" + p.sku + "</td><td>" + p.name + "</td><td>" + money(p.priceCents) + "</td><td>" + p.stock + "</td>" +
+        '<td><button class="btn small ghost" data-restock="' + p.id + '">+10</button></td></tr>').join("") + "</table>";
+    document.querySelectorAll("[data-restock]").forEach((b) => b.addEventListener("click", async () => {
+      try {
+        await api("/api/admin/products/" + b.dataset.restock + "/stock", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ delta: 10, reason: "web admin restock" }) });
+        $("#adminProductsBtn").click();
+      } catch (e) { showMsg(e.message, false); }
+    }));
+  } catch (e) { showMsg(e.message, false); }
+});
+$("#addProductForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const f = new FormData(ev.target);
+  try {
+    const product = await api("/api/admin/products", {
+      method: "POST", headers: adminHeaders(),
+      body: JSON.stringify({ sku: f.get("sku"), name: f.get("name"), category: f.get("category"), priceCents: Number(f.get("priceCents")), stock: Number(f.get("stock")), description: f.get("description") }),
+    });
+    showMsg("Created product " + product.sku + ".", true);
+    loadCatalog();
+  } catch (e) { showMsg(e.message, false); }
+});
+
+loadCatalog().catch((e) => showMsg(e.message, false));
+ensureCart().then((c) => { $("#cartCount").textContent = c.totals.itemCount ? "(" + c.totals.itemCount + ")" : ""; }).catch(() => {});
+</script>
+</body>
+</html>
